@@ -80,7 +80,7 @@ canvas{max-width:100%;background:#07101d;border:1px solid #344260;border-radius:
 </style>
 </head>
 <body>
-<header><div><div class="logo">🎮 Juega<span>Ya</span></div><div class="tag">Tu pequeño universo arcade</div></div><div class="tag">16 minijuegos · Gratis · Sin instalar</div></header>
+<header><div><div class="logo">🎮 Juega<span>Ya</span></div><div class="tag">Tu pequeño universo arcade</div></div><div class="tag">18 minijuegos · Gratis · Sin instalar</div></header>
 <section class="hero"><div><h1>¡Elige tu próximo<br>desafío!</h1><p>Juega, supera tus récords y diviértete desde cualquier dispositivo.</p></div><div class="hero-icon">🕹️</div></section>
 <main>
 <div class="toolbar"><input id="search" placeholder="🔎 Buscar un juego..." aria-label="Buscar juegos"><div class="filters"><button class="filter active" data-cat="Todos">Todos</button><button class="filter" data-cat="Acción">Acción</button><button class="filter" data-cat="Puzzle">Puzzle</button><button class="filter" data-cat="Clásicos">Clásicos</button></div></div>
@@ -109,11 +109,12 @@ const games=[
 {id:'clicker',name:'Mega clic',emoji:'👆',cat:'Acción',desc:'Consigue tantos puntos como puedas en 15 segundos.'},
 {id:'chess',name:'Ajedrez',emoji:'♟️',cat:'Clásicos',desc:'Enfréntate a la computadora con 3 niveles de dificultad.'},
 {id:'kart8',name:'Kart Racing 3D',emoji:'🏎️',cat:'Acción',desc:'Carreras 3D de karts, rivales, derrapes y vueltas.'},
+{id:'turboBrowser',name:'Turbo Kart Rally 3D',emoji:'🏁',cat:'Acción',desc:'Carreras 3D completas en el navegador, con copas, rivales y derrapes.'},
 ];
 const $=s=>document.querySelector(s), area=$('#playArea'), modal=$('#modal');let cleanup=()=>{},active='Todos';
 function draw(){const q=$('#search').value.toLowerCase();$('#games').innerHTML=games.filter(g=>(active==='Todos'||g.cat===active)&&(g.name+' '+g.desc).toLowerCase().includes(q)).map(g=>'<button class="game" data-id="'+g.id+'"><span class="emoji">'+g.emoji+'</span><h3>'+g.name+'</h3><p>'+g.desc+'</p><small>JUGAR AHORA →</small></button>').join('');document.querySelectorAll('.game').forEach(b=>b.onclick=()=>openGame(b.dataset.id))}
 document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');active=b.dataset.cat;draw()});$('#search').oninput=draw;
-function openGame(id){const g=games.find(x=>x.id===id);$('#gameTitle').textContent=g.name;$('#category').textContent=g.cat;modal.classList.add('open');area.innerHTML='';cleanup();cleanup=()=>{};({snake,memory,xo,reflex,coins,rps,guess,math,pong,breakout,simon,whack, '2048':game2048, scramble, clicker, chess, kart8}[id])()}
+function openGame(id){const g=games.find(x=>x.id===id);$('#gameTitle').textContent=g.name;$('#category').textContent=g.cat;modal.classList.add('open');area.innerHTML='';cleanup();cleanup=()=>{};({snake,memory,xo,reflex,coins,rps,guess,math,pong,breakout,simon,whack, '2048':game2048, scramble, clicker, chess, kart8,turboBrowser}[id])()}
 function closeGame(){cleanup();cleanup=()=>{};modal.classList.remove('open')}$('#close').onclick=closeGame;modal.onclick=e=>{if(e.target===modal)closeGame()};document.onkeydown=e=>{if(e.key==='Escape')closeGame()};
 function button(label,fn,cls=''){let b=document.createElement('button');b.className='action '+cls;b.textContent=label;b.onclick=fn;return b}
 function say(t){let p=document.createElement('p');p.className='muted';p.textContent=t;area.append(p)}
@@ -237,6 +238,14 @@ function kart8(){
  const resize=()=>{if(!host.isConnected)return;camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)};window.addEventListener('resize',resize);
  $('#kartRestart').onclick=reset;
  cleanup=()=>{cancelAnimationFrame(raf);document.removeEventListener('keydown',keydown);document.removeEventListener('keyup',keyup);window.removeEventListener('resize',resize);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});area.style.cssText=''};
+}
+
+
+function turboBrowser(){
+ area.style.cssText='display:block!important;padding:10px;background:#07101d;text-align:left';
+ area.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div><b style="color:#ffe08a">🏁 TURBO KART RALLY 3D</b><div class="muted" style="font-size:12px">Juego de carreras independiente · Se ejecuta en Chrome</div></div><button class="action" id="turboExternal">Abrir en pantalla completa ↗</button></div><iframe id="turboFrame" title="Turbo Kart Rally 3D" src="https://bridge-mind.github.io/turbo-kart-rally/" allow="fullscreen; gamepad; autoplay" allowfullscreen referrerpolicy="no-referrer" style="display:block;width:100%;height:min(72vh,720px);min-height:480px;border:1px solid #405577;border-radius:14px;background:#101827"></iframe><p class="muted" style="font-size:12px;text-align:center">Si el juego no carga dentro de JuegaYa, pulsa «Abrir en pantalla completa». Requiere conexión a Internet y WebGL2.</p>';
+ $('#turboExternal').onclick=()=>window.open('https://bridge-mind.github.io/turbo-kart-rally/','_blank','noopener');
+ cleanup=()=>{const f=$('#turboFrame');if(f)f.src='about:blank';area.style.cssText=''};
 }
 
 draw();
