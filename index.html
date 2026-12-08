@@ -32,6 +32,7 @@ canvas{max-width:100%;background:#07101d;border:1px solid #344260;border-radius:
 .chess-square.light{background:#e8edf5;color:#182338}.chess-square.dark{background:#7186a5;color:#101827}
 .chess-square.selected{box-shadow:inset 0 0 0 4px #a995ff}.chess-square.legal:after{content:'';width:24%;height:24%;border-radius:50%;background:#19c6a7aa;position:absolute}
 .chess-square.capture:after{content:'';position:absolute;inset:5%;border:4px solid #19c6a7;border-radius:50%}
+.chess-square .piece-white{color:#fff;text-shadow:0 2px 3px #101827,0 0 2px #101827}.chess-square .piece-black{color:#111827;-webkit-text-stroke:.6px #e8edf5;text-shadow:0 1px 2px #fff}
 .chess-side{background:#151d33;border:1px solid #2b3858;border-radius:14px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:12px}
 .chess-side select{background:#0b1223;color:white;border:1px solid #354363;border-radius:9px;padding:10px;width:100%}
 .chess-status{background:#0b1223;border-radius:10px;padding:11px;color:#dbe4fa;font-size:14px;min-height:48px}
@@ -143,7 +144,7 @@ function chess(){
  const boardEl=$('#chessBoard'),statusEl=$('#chessStatus');
  function render(){
   boardEl.innerHTML='';const b=game.board();
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const sq=String.fromCharCode(97+c)+(8-r),p=b[r][c],btn=document.createElement('button');btn.className='chess-square '+((r+c)%2?'dark':'light');if(selected===sq)btn.classList.add('selected');if(legal.some(m=>m.to===sq))btn.classList.add(p?'capture':'legal');btn.textContent=p?glyph[p.color+p.type]:'';btn.setAttribute('aria-label',sq+(p?' '+p.type:''));btn.onclick=()=>tap(sq);boardEl.append(btn)}
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const sq=String.fromCharCode(97+c)+(8-r),p=b[r][c],btn=document.createElement('button');btn.className='chess-square '+((r+c)%2?'dark':'light');if(selected===sq)btn.classList.add('selected');if(legal.some(m=>m.to===sq))btn.classList.add(p?'capture':'legal');btn.innerHTML=p?'<span class="piece-'+(p.color==='w'?'white':'black')+'">'+glyph[p.color+p.type]+'</span>':'';btn.setAttribute('aria-label',sq+(p?' '+p.type:''));btn.onclick=()=>tap(sq);boardEl.append(btn)}
   $('#capW').textContent=capturedW.length?capturedW.map(x=>glyph['b'+x]).join(' '):'—';$('#capB').textContent=capturedB.length?capturedB.map(x=>glyph['w'+x]).join(' '):'—';
   if(game.in_checkmate())statusEl.textContent='Jaque mate. '+(game.turn()==='w'?'Ganan las negras.':'¡Victoria! Ganaste la partida.');
   else if(game.in_draw())statusEl.textContent='Partida terminada en tablas.';
@@ -155,7 +156,7 @@ function chess(){
  function aiMove(){if(game.game_over())return;thinking=true;render();const moves=game.moves({verbose:true});let chosen;if(level==='easy')chosen=moves[Math.floor(Math.random()*moves.length)];else{let best=-Infinity,candidates=[];const depth=level==='medium'?2:3;moves.forEach(m=>{game.move(m);const score=search(game,depth-1,-Infinity,Infinity,false);game.undo();if(score>best){best=score;candidates=[m]}else if(score===best)candidates.push(m)});chosen=candidates[Math.floor(Math.random()*candidates.length)]}const made=game.move(chosen);if(made&&made.captured)capturedW.push(made.captured);thinking=false;render()}
  $('#chessLevel').onchange=e=>{level=e.target.value};
  $('#chessReset').onclick=()=>{game.reset();selected=null;legal=[];capturedW=[];capturedB=[];thinking=false;render()};
- $('#chessUndo').onclick=()=>{if(thinking)return;game.undo();if(game.turn()==='b')game.undo();selected=null;legal=[];capturedW=[];capturedB=[];render()};
+ $('#chessUndo').onclick=()=>{if(thinking)return;game.undo();if(game.turn()==='b')game.undo();selected=null;legal=[];capturedW=[];capturedB=[];game.history({verbose:true}).forEach(m=>{if(m.captured)(m.color==='w'?capturedW:capturedB).push(m.captured)});render()};
  render();
 }
 
