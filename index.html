@@ -89,6 +89,7 @@ canvas{max-width:100%;background:#07101d;border:1px solid #344260;border-radius:
 <footer>JuegaYa © 2026 · Hecho para divertirse 💜</footer>
 <div class="modal" id="modal"><section class="dialog"><div class="dialog-head"><div><div class="tag" id="category"></div><h2 id="gameTitle">Juego</h2></div><button class="close" id="close">✕ Cerrar</button></div><div id="playArea"></div></section></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const games=[
 {id:'snake',name:'Serpiente',emoji:'🐍',cat:'Clásicos',desc:'Come puntos y no choques contigo.'},
@@ -107,11 +108,12 @@ const games=[
 {id:'scramble',name:'Palabras revueltas',emoji:'🔤',cat:'Puzzle',desc:'Ordena las letras y descubre la palabra.'},
 {id:'clicker',name:'Mega clic',emoji:'👆',cat:'Acción',desc:'Consigue tantos puntos como puedas en 15 segundos.'},
 {id:'chess',name:'Ajedrez',emoji:'♟️',cat:'Clásicos',desc:'Enfréntate a la computadora con 3 niveles de dificultad.'},
+{id:'kart8',name:'Kart Racing 3D',emoji:'🏎️',cat:'Acción',desc:'Carreras 3D de karts, rivales, derrapes y vueltas.'},
 ];
 const $=s=>document.querySelector(s), area=$('#playArea'), modal=$('#modal');let cleanup=()=>{},active='Todos';
 function draw(){const q=$('#search').value.toLowerCase();$('#games').innerHTML=games.filter(g=>(active==='Todos'||g.cat===active)&&(g.name+' '+g.desc).toLowerCase().includes(q)).map(g=>'<button class="game" data-id="'+g.id+'"><span class="emoji">'+g.emoji+'</span><h3>'+g.name+'</h3><p>'+g.desc+'</p><small>JUGAR AHORA →</small></button>').join('');document.querySelectorAll('.game').forEach(b=>b.onclick=()=>openGame(b.dataset.id))}
 document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');active=b.dataset.cat;draw()});$('#search').oninput=draw;
-function openGame(id){const g=games.find(x=>x.id===id);$('#gameTitle').textContent=g.name;$('#category').textContent=g.cat;modal.classList.add('open');area.innerHTML='';cleanup();cleanup=()=>{};({snake,memory,xo,reflex,coins,rps,guess,math,pong,breakout,simon,whack, '2048':game2048, scramble, clicker, chess}[id])()}
+function openGame(id){const g=games.find(x=>x.id===id);$('#gameTitle').textContent=g.name;$('#category').textContent=g.cat;modal.classList.add('open');area.innerHTML='';cleanup();cleanup=()=>{};({snake,memory,xo,reflex,coins,rps,guess,math,pong,breakout,simon,whack, '2048':game2048, scramble, clicker, chess, kart8}[id])()}
 function closeGame(){cleanup();cleanup=()=>{};modal.classList.remove('open')}$('#close').onclick=closeGame;modal.onclick=e=>{if(e.target===modal)closeGame()};document.onkeydown=e=>{if(e.key==='Escape')closeGame()};
 function button(label,fn,cls=''){let b=document.createElement('button');b.className='action '+cls;b.textContent=label;b.onclick=fn;return b}
 function say(t){let p=document.createElement('p');p.className='muted';p.textContent=t;area.append(p)}
@@ -192,6 +194,49 @@ function chess(){
  $('#chessReset').onclick=()=>{clearTimeout(aiTimer);game.reset();selected=null;legal=[];thinking=false;rebuildCaptures();$('#chessThinking').textContent='Nueva partida';render()};
  $('#chessUndo').onclick=()=>{if(thinking){clearTimeout(aiTimer);thinking=false}game.undo();if(game.turn()==='b')game.undo();selected=null;legal=[];rebuildCaptures();$('#chessThinking').textContent='Movimiento deshecho';render()};
  render();
+}
+
+
+function kart8(){
+ if(typeof THREE==='undefined'){say('No se pudo cargar el motor 3D. Comprueba tu conexión a Internet y vuelve a abrir el juego.');return}
+ area.style.cssText='display:block!important;padding:10px;background:#07101d;text-align:left';
+ area.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:9px"><div><b style="color:#ffe08a">🏆 COPA JUEGAYA · CIRCUITO COSTERO</b><div class="muted" style="font-size:12px">Completa 3 vueltas y vence a los rivales</div></div><div style="display:flex;gap:14px;font-weight:800"><span id="kartLap">Vuelta 1/3</span><span id="kartPos">Posición 4/4</span><span id="kartTime">00:00</span></div></div><div id="kartView" style="width:100%;height:min(58vh,480px);min-height:290px;border-radius:14px;overflow:hidden;border:1px solid #405577;position:relative;background:#83c8e8"></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><div class="muted" style="font-size:13px">⌨️ WASD o flechas: conducir · ESPACIO: derrapar · R: reiniciar</div><button class="action" id="kartRestart">Reiniciar carrera</button></div><div id="kartMessage" style="text-align:center;font-weight:800;color:#ffe08a;margin-top:8px;min-height:24px">¡3, 2, 1… A CORRER!</div>';
+ const host=$('#kartView'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd2f2);scene.fog=new THREE.Fog(0x8bd2f2,100,230);
+ const camera=new THREE.PerspectiveCamera( sixty=65,host.clientWidth/host.clientHeight,.1,500);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;host.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x58704c,1.35));const sun=new THREE.DirectionalLight(0xffffff,1.25);sun.position.set(-45,75,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+ const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+ const grass=mat(0x42a85b),road=mat(0x343b49),edge=mat(0xf5f0d9),white=mat(0xffffff),yellow=mat(0xffd447),dark=mat(0x202634),blue=mat(0x147ee8,.35,.2),red=mat(0xe84942,.35,.2),green=mat(0x26b86d,.35,.2);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(280,220),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
+ const rx=48,rz=30,segments=240,roadWidth=13;
+ function trackPoint(t,offset=0){const x=rx*Math.cos(t),z=rz*Math.sin(t),nx=Math.cos(t)/rx,nz=Math.sin(t)/rz,l=Math.hypot(nx,nz);return new THREE.Vector3(x+offset*nz/l,0,z-offset*nx/l)}
+ function ribbon(width,y,material){const verts=[],idx=[];for(let i=0;i<=segments;i++){const t=i/segments*Math.PI*2,p=trackPoint(t,-width/2),q=trackPoint(t,width/2);verts.push(p.x,y,p.z,q.x,y,q.z);if(i<segments){let a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;scene.add(mesh)}
+ ribbon(roadWidth+2,.02,edge);ribbon(roadWidth,.05,road);
+ // Línea central discontinua
+ for(let i=0;i<80;i++){const t=i/80*Math.PI*2,p=trackPoint(t,0);const dash=new THREE.Mesh(new THREE.BoxGeometry(.35,.035,1.5),yellow);dash.position.set(p.x,.09,p.z);dash.rotation.y=-t;scene.add(dash)}
+ // Bordes exteriores e interiores con bloques de color
+ for(let i=0;i<120;i++){const t=i/120*Math.PI*2;for(const side of [-1,1]){const p=trackPoint(t,side*(roadWidth/2+.8));const b=new THREE.Mesh(new THREE.BoxGeometry(2,.22,.65),i%2?white:red);b.position.set(p.x,.18,p.z);b.rotation.y=-t;scene.add(b)}}
+ // Decoración: árboles, rocas, faroles y público
+ for(let i=0;i<62;i++){const t=i/62*Math.PI*2,p=trackPoint(t,roadWidth/2+8+(i%3)*2);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),mat(0x79502e));trunk.position.set(p.x,1.5,p.z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(2.1,5,8),i%2?mat(0x187b45):mat(0x239653));crown.position.set(p.x,5,p.z);crown.castShadow=true;scene.add(crown)}
+ // Gradas y banderas en una recta
+ const stands=new THREE.Mesh(new THREE.BoxGeometry(22,4,5),mat(0x53647a));stands.position.set(-4,2,-42);scene.add(stands);
+ for(let i=0;i<10;i++){const seat=new THREE.Mesh(new THREE.BoxGeometry(1.7,.55,4.7),i%2?red:blue);seat.position.set(-13+i*2,4.1,-42);scene.add(seat)}
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(90,60),mat(0x2b9dc9,.3));water.rotation.x=-Math.PI/2;water.position.set(79,-.2,0);scene.add(water);
+ function makeKart(color){const group=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2.25,.75,3.25),mat(color,.32,.25));body.position.y=.85;body.castShadow=true;group.add(body);const nose=new THREE.Mesh(new THREE.BoxGeometry(1.7,.35,.8),yellow);nose.position.set(0,1.12,-1.55);group.add(nose);const seat=new THREE.Mesh(new THREE.BoxGeometry(1.25,.75,1),dark);seat.position.set(0,1.45,.15);group.add(seat);const head=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),mat(0xffd2a1));head.position.set(0,2.05,-.05);group.add(head);const helmet=new THREE.Mesh(new THREE.SphereGeometry(.53,18,12,0,Math.PI*2,0,Math.PI/2),mat(color,.3));helmet.position.set(0,2.18,-.05);group.add(helmet);const wheels=[];for(const x of [-1.15,1.15])for(const z of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,18),dark);w.rotation.z=Math.PI/2;w.position.set(x,.52,z);w.castShadow=true;group.add(w);wheels.push(w)}const spoiler=new THREE.Mesh(new THREE.BoxGeometry(2,.18,.35),mat(0x222633));spoiler.position.set(0,1.45,1.35);group.add(spoiler);group.userData.wheels=wheels;scene.add(group);return group}
+ const player=makeKart(0x1878e8),rivals=[makeKart(0xe33e36),makeKart(0xf0b82e),makeKart(0x28b56c)];const colors=[blue,red,yellow,green];
+ let progress=0,lateral=0,speed=0,steer=0,lap=0,lastAngle=0,elapsed=0,finished=false,started=0,drifting=0,raf=0,prev=0,keys={};
+ function placeKart(k,t,off){const p=trackPoint(t,off),ahead=trackPoint(t+.002,off);k.position.set(p.x,0,p.z);k.rotation.y=Math.atan2(-(ahead.x-p.x),-(ahead.z-p.z))}
+ function reset(){progress=0;lateral=0;speed=0;steer=0;lap=0;lastAngle=0;elapsed=0;finished=false;started=performance.now();$('#kartMessage').textContent='¡A CORRER!';placeKart(player,0,0);rivals.forEach((k,i)=>placeKart(k,Math.PI*2*(.72+i*.018), (i-1)*2.3));$('#kartLap').textContent='Vuelta 1/3';$('#kartPos').textContent='Posición 4/4'}
+ function keydown(e){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault()}keys[e.key.toLowerCase()]=true;if(e.key===' ')keys.space=true;if(e.key.toLowerCase()==='r')reset()}
+ function keyup(e){keys[e.key.toLowerCase()]=false;if(e.key===' ')keys.space=false}
+ document.addEventListener('keydown',keydown);document.addEventListener('keyup',keyup);
+ const clock=new THREE.Clock();
+ function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(!finished){elapsed=(now-started)/1000;const accel=keys.arrowup||keys.w,brake=keys.arrowdown||keys.s,left=keys.arrowleft||keys.a,right=keys.arrowright||keys.d;speed+=(accel?22:0)-(brake?30:0)-(accel?0:8);speed=Math.max(0,Math.min(speed,keys.space?31:39));if(left)steer=Math.max(-1,steer-3.2*dt);else if(right)steer=Math.min(1,steer+3.2*dt);else steer*=Math.pow(.04,dt);if(keys.space&&speed>10){drifting=Math.min(1,drifting+dt*2);lateral+=steer*dt*13}else{drifting=Math.max(0,drifting-dt*2);lateral+=steer*dt*(5+speed*.14)}lateral*=Math.pow(.8,dt);lateral=Math.max(-10,Math.min(10,lateral));const old=progress;progress+=speed*dt/((rx+rz)*Math.PI);if(progress>=1){progress-=1;lap++;if(lap>=3){finished=true;$('#kartMessage').textContent='🏆 ¡CARRERA COMPLETADA! ¡Eres el campeón!'}}const t=progress*Math.PI*2;placeKart(player,t,lateral);player.rotation.y+=-steer*.13;player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt*1.8);rivals.forEach((k,i)=>{const rt=(progress+(0.7+i*.014)+elapsed*(.018+i*.003))%1;placeKart(k,rt,(i-1)*2.5);k.userData.wheels.forEach(w=>w.rotation.x-=dt*3)});const rank=1+rivals.filter((k,i)=>((.7+i*.014+elapsed*(.018+i*.003))%1)<progress).length;$('#kartPos').textContent='Posición '+Math.min(4,rank)+'/4';$('#kartLap').textContent='Vuelta '+Math.min(3,lap+1)+'/3';$('#kartTime').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');if(Math.abs(lateral)>7){speed*=.992;$('#kartMessage').textContent='¡Cuidado! Estás fuera de la pista';}else if(!finished)$('#kartMessage').textContent=keys.space&&Math.abs(steer)>.1?'💨 ¡DERRAPE!':'Acelera y adelanta a tus rivales';}
+ const p=player.position,angle=player.rotation.y;const behind=new THREE.Vector3(Math.sin(angle)*13,7,Math.cos(angle)*13);camera.position.lerp(new THREE.Vector3(p.x+behind.x,p.y+behind.y,p.z+behind.z),.12);camera.lookAt(p.x,1.1,p.z);renderer.render(scene,camera)}
+ reset();raf=requestAnimationFrame(frame);
+ const resize=()=>{if(!host.isConnected)return;camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)};window.addEventListener('resize',resize);
+ $('#kartRestart').onclick=reset;
+ cleanup=()=>{cancelAnimationFrame(raf);document.removeEventListener('keydown',keydown);document.removeEventListener('keyup',keyup);window.removeEventListener('resize',resize);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});area.style.cssText=''};
 }
 
 draw();
