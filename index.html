@@ -112,7 +112,7 @@ const games=[
 {id:'kartStory',name:'Turbo Kart: Modo historia',emoji:'🏆',cat:'Acción',desc:'Supera 5 niveles: empieza fácil y llega hasta el desafío experto.'},
 {id:'turboBrowser',name:'Turbo Kart Rally 3D',emoji:'🏁',cat:'Acción',desc:'Carreras 3D completas en el navegador, con copas, rivales y derrapes.'},
 ];
-const $=s=>document.querySelector(s), area=$('#playArea'), modal=$('#modal');let cleanup=()=>{},active='Todos';
+const $=s=>document.querySelector(s), area=$('#playArea'), modal=$('#modal');let cleanup=()=>{},active='Todos',selectedKartStoryLevel=0;
 function draw(){const q=$('#search').value.toLowerCase();$('#games').innerHTML=games.filter(g=>(active==='Todos'||g.cat===active)&&(g.name+' '+g.desc).toLowerCase().includes(q)).map(g=>'<button class="game" data-id="'+g.id+'"><span class="emoji">'+g.emoji+'</span><h3>'+g.name+'</h3><p>'+g.desc+'</p><small>JUGAR AHORA →</small></button>').join('');document.querySelectorAll('.game').forEach(b=>b.onclick=()=>openGame(b.dataset.id))}
 document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');active=b.dataset.cat;draw()});$('#search').oninput=draw;
 function openGame(id){const g=games.find(x=>x.id===id);$('#gameTitle').textContent=g.name;$('#category').textContent=g.cat;modal.classList.add('open');area.innerHTML='';cleanup();cleanup=()=>{};({snake,memory,xo,reflex,coins,rps,guess,math,pong,breakout,simon,whack, '2048':game2048, scramble, clicker, chess, kart8,kartStory,turboBrowser}[id])()}
@@ -199,7 +199,7 @@ function chess(){
 }
 
 
-function kart8(levelIndex=0){
+function kart8(levelIndex=selectedKartStoryLevel){
  if(typeof THREE==='undefined'){say('No se pudo cargar el motor 3D. Comprueba tu conexión a Internet y vuelve a abrir el juego.');return}
  area.style.cssText='display:block!important;padding:10px;background:#07101d;text-align:left';
  const storyLevels=[{name:'Pista de entrenamiento',laps:2,pace:.010,label:'FÁCIL'},{name:'Costa soleada',laps:3,pace:.015,label:'NORMAL'},{name:'Bosque veloz',laps:3,pace:.020,label:'DIFÍCIL'},{name:'Cañón turbo',laps:4,pace:.025,label:'MUY DIFÍCIL'},{name:'Copa de campeones',laps:5,pace:.031,label:'EXPERTO'}];const stage=storyLevels[Math.max(0,Math.min(4,levelIndex))];\n area.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:9px"><div><b style="color:#ffe08a">🏆 MODO HISTORIA · NIVEL '+(levelIndex+1)+'/5 · '+stage.label+'</b><div class="muted" style="font-size:12px">'+stage.name+' · Completa '+stage.laps+' vueltas y supera a tus rivales</div></div><div style="display:flex;gap:14px;font-weight:800"><span id="kartLap">Vuelta 1/'+stage.laps+'</span><span id="kartPos">Posición 4/4</span><span id="kartTime">00:00</span></div></div><div id="kartView" style="width:100%;height:min(58vh,480px);min-height:290px;border-radius:14px;overflow:hidden;border:1px solid #405577;position:relative;background:#83c8e8"></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><div class="muted" style="font-size:13px">⌨️ ↑ Acelerar · ↓ Frenar · ← → Girar · ESPACIO: derrapar · R: reiniciar</div><button class="action" id="kartRestart">Reiniciar carrera</button><button class="action" id="kartNext" style="display:none">Siguiente nivel ➜</button></div><div id="kartMessage" style="text-align:center;font-weight:800;color:#ffe08a;margin-top:8px;min-height:24px">¡3, 2, 1… A CORRER!</div>';
@@ -228,7 +228,7 @@ function kart8(levelIndex=0){
  const player=makeKart(0x1878e8),rivals=[makeKart(0xe33e36),makeKart(0xf0b82e),makeKart(0x28b56c)];const colors=[blue,red,yellow,green];
  let progress=0,lateral=0,speed=0,steer=0,lap=0,lastAngle=0,elapsed=0,finished=false,started=0,drifting=0,raf=0,prev=0,keys={};
  function placeKart(k,t,off){const p=trackPoint(t,off),ahead=trackPoint(t+.002,off);k.position.set(p.x,0,p.z);k.rotation.y=Math.atan2(-(ahead.x-p.x),-(ahead.z-p.z))}
- function reset(){progress=0;lateral=0;speed=0;steer=0;lap=0;lastAngle=0;elapsed=0;finished=false;started=performance.now();$('#kartMessage').textContent='¡A CORRER!';placeKart(player,0,0);rivals.forEach((k,i)=>placeKart(k,Math.PI*2*(.72+i*.018), (i-1)*2.3));$('#kartLap').textContent='Vuelta 1/'+stage.laps;$('#kartPos').textContent='Posición 4/4'}
+ function reset(){progress=0;lateral=0;speed=0;steer=0;lap=0;lastAngle=0;elapsed=0;finished=false;started=performance.now();$('#kartNext').style.display='none';$('#kartMessage').textContent='¡A CORRER!';placeKart(player,0,0);rivals.forEach((k,i)=>placeKart(k,Math.PI*2*(.72+i*.018), (i-1)*2.3));$('#kartLap').textContent='Vuelta 1/'+stage.laps;$('#kartPos').textContent='Posición 4/4'}
  function keydown(e){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault()}keys[e.key.toLowerCase()]=true;if(e.key===' ')keys.space=true;if(e.key.toLowerCase()==='r')reset()}
  function keyup(e){keys[e.key.toLowerCase()]=false;if(e.key===' ')keys.space=false}
  document.addEventListener('keydown',keydown);document.addEventListener('keyup',keyup);
@@ -251,7 +251,7 @@ function kartStory(){
  area.innerHTML='<div style="max-width:680px;margin:auto"><div style="font-size:48px">🏆🏎️</div><h2 style="color:#ffe08a;margin:4px 0">TURBO KART · MODO HISTORIA</h2><p class="muted">Comienza como principiante. Gana cada carrera para desbloquear la siguiente y convertirte en campeón.</p><div id="storyLevels" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:20px 0"></div><div id="storyInfo" class="muted">Selecciona un nivel desbloqueado.</div><button class="action" id="storyStart" disabled style="margin-top:12px;padding:12px 25px">Comenzar carrera ▶</button><p class="muted" style="font-size:12px;margin-top:16px">↑ acelerar · ↓ frenar · ← → girar · ESPACIO derrapar</p></div>';
  let selected=0;const grid=$('#storyLevels'),info=$('#storyInfo'),start=$('#storyStart');
  names.forEach((name,i)=>{const b=document.createElement('button');b.className='action';b.style.cssText='min-height:84px;background:'+(i<unlocked?'#263d67':'#171d2b')+';border:1px solid '+(i<unlocked?'#6888bd':'#343b49')+';opacity:'+(i<unlocked?'1':'.55');b.innerHTML='<strong>'+(i<unlocked?'🔓 ':'🔒 ')+'Nivel '+(i+1)+'</strong><br><span style="font-size:12px">'+name+'</span><br><small>'+levels[i]+'</small>';b.disabled=i>=unlocked;b.onclick=()=>{selected=i;grid.querySelectorAll('button').forEach(x=>x.style.outline='none');b.style.outline='3px solid #ffe08a';info.textContent=name+' · Dificultad '+levels[i]+(i===0?' · 2 vueltas':i===1||i===2?' · 3 vueltas':i===3?' · 4 vueltas':' · 5 vueltas');start.disabled=false};grid.append(b)});
- start.onclick=()=>{closeGame();openGame('kart8');};
+ start.onclick=()=>{selectedKartStoryLevel=selected;closeGame();openGame('kart8');};
 }
 
 function turboBrowser(){
