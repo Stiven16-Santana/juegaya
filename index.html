@@ -25,10 +25,23 @@ footer{text-align:center;color:var(--muted);padding:25px}
 .action{background:var(--a);border:0;color:white;border-radius:10px;padding:10px 16px;cursor:pointer}.secondary{background:#263653}.big{font-size:42px;font-weight:800}.muted{color:var(--muted)}.tiles{display:grid;grid-template-columns:repeat(4,65px);gap:8px}.tile{height:65px;border:0;border-radius:10px;background:#29395c;color:white;font-size:26px;cursor:pointer}.board{display:grid;grid-template-columns:repeat(3,76px);gap:7px}.cell{height:76px;background:#263653;border:0;border-radius:12px;color:white;font-size:34px;cursor:pointer}
 canvas{max-width:100%;background:#07101d;border:1px solid #344260;border-radius:12px;touch-action:none}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 @media(max-width:600px){header{padding:18px}.hero{margin:5px 14px 22px;padding:22px}.hero-icon{font-size:48px}.tiles{grid-template-columns:repeat(4,58px)}.tile{height:58px}.board{grid-template-columns:repeat(3,68px)}.cell{height:68px}}
+
+.chess-layout{display:grid;grid-template-columns:minmax(260px, min( min(68vw,520px), 520px)) minmax(190px,1fr);gap:18px;width:100%;align-items:start}
+.chess-board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border:5px solid #263653;border-radius:12px;overflow:hidden;box-shadow:0 16px 35px #0005}
+.chess-square{border:0;border-radius:0;aspect-ratio:1;display:grid;place-items:center;padding:0;font-size:clamp(22px,5vw,48px);line-height:1;cursor:pointer;position:relative}
+.chess-square.light{background:#e8edf5;color:#182338}.chess-square.dark{background:#7186a5;color:#101827}
+.chess-square.selected{box-shadow:inset 0 0 0 4px #a995ff}.chess-square.legal:after{content:'';width:24%;height:24%;border-radius:50%;background:#19c6a7aa;position:absolute}
+.chess-square.capture:after{content:'';position:absolute;inset:5%;border:4px solid #19c6a7;border-radius:50%}
+.chess-side{background:#151d33;border:1px solid #2b3858;border-radius:14px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:12px}
+.chess-side select{background:#0b1223;color:white;border:1px solid #354363;border-radius:9px;padding:10px;width:100%}
+.chess-status{background:#0b1223;border-radius:10px;padding:11px;color:#dbe4fa;font-size:14px;min-height:48px}
+.chess-actions{display:flex;gap:8px;flex-wrap:wrap}.chess-actions button{flex:1;min-width:90px}
+.chess-captured{font-size:20px;min-height:28px;letter-spacing:2px}
+@media(max-width:650px){.chess-layout{grid-template-columns:1fr;max-width:520px}.chess-side{width:100%}}
 </style>
 </head>
 <body>
-<header><div><div class="logo">🎮 Juega<span>Ya</span></div><div class="tag">Tu pequeño universo arcade</div></div><div class="tag">15 minijuegos · Gratis · Sin instalar</div></header>
+<header><div><div class="logo">🎮 Juega<span>Ya</span></div><div class="tag">Tu pequeño universo arcade</div></div><div class="tag">16 minijuegos · Gratis · Sin instalar</div></header>
 <section class="hero"><div><h1>¡Elige tu próximo<br>desafío!</h1><p>Juega, supera tus récords y diviértete desde cualquier dispositivo.</p></div><div class="hero-icon">🕹️</div></section>
 <main>
 <div class="toolbar"><input id="search" placeholder="🔎 Buscar un juego..." aria-label="Buscar juegos"><div class="filters"><button class="filter active" data-cat="Todos">Todos</button><button class="filter" data-cat="Acción">Acción</button><button class="filter" data-cat="Puzzle">Puzzle</button><button class="filter" data-cat="Clásicos">Clásicos</button></div></div>
@@ -36,6 +49,7 @@ canvas{max-width:100%;background:#07101d;border:1px solid #344260;border-radius:
 </main>
 <footer>JuegaYa © 2026 · Hecho para divertirse 💜</footer>
 <div class="modal" id="modal"><section class="dialog"><div class="dialog-head"><div><div class="tag" id="category"></div><h2 id="gameTitle">Juego</h2></div><button class="close" id="close">✕ Cerrar</button></div><div id="playArea"></div></section></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
 const games=[
 {id:'snake',name:'Serpiente',emoji:'🐍',cat:'Clásicos',desc:'Come puntos y no choques contigo.'},
@@ -52,12 +66,13 @@ const games=[
 {id:'whack',name:'Golpea al topo',emoji:'🐹',cat:'Acción',desc:'Atrapa al topo antes de que se esconda.'},
 {id:'2048',name:'2048',emoji:'🔢',cat:'Puzzle',desc:'Une números iguales hasta llegar a 2048.'},
 {id:'scramble',name:'Palabras revueltas',emoji:'🔤',cat:'Puzzle',desc:'Ordena las letras y descubre la palabra.'},
-{id:'clicker',name:'Mega clic',emoji:'👆',cat:'Acción',desc:'Consigue tantos puntos como puedas en 15 segundos.'}
+{id:'clicker',name:'Mega clic',emoji:'👆',cat:'Acción',desc:'Consigue tantos puntos como puedas en 15 segundos.'},
+{id:'chess',name:'Ajedrez',emoji:'♟️',cat:'Clásicos',desc:'Enfréntate a la computadora con 3 niveles de dificultad.'},
 ];
 const $=s=>document.querySelector(s), area=$('#playArea'), modal=$('#modal');let cleanup=()=>{},active='Todos';
 function draw(){const q=$('#search').value.toLowerCase();$('#games').innerHTML=games.filter(g=>(active==='Todos'||g.cat===active)&&(g.name+' '+g.desc).toLowerCase().includes(q)).map(g=>'<button class="game" data-id="'+g.id+'"><span class="emoji">'+g.emoji+'</span><h3>'+g.name+'</h3><p>'+g.desc+'</p><small>JUGAR AHORA →</small></button>').join('');document.querySelectorAll('.game').forEach(b=>b.onclick=()=>openGame(b.dataset.id))}
 document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');active=b.dataset.cat;draw()});$('#search').oninput=draw;
-function openGame(id){const g=games.find(x=>x.id===id);$('#gameTitle').textContent=g.name;$('#category').textContent=g.cat;modal.classList.add('open');area.innerHTML='';cleanup();cleanup=()=>{};({snake,memory,xo,reflex,coins,rps,guess,math,pong,breakout,simon,whack, '2048':game2048, scramble, clicker}[id])()}
+function openGame(id){const g=games.find(x=>x.id===id);$('#gameTitle').textContent=g.name;$('#category').textContent=g.cat;modal.classList.add('open');area.innerHTML='';cleanup();cleanup=()=>{};({snake,memory,xo,reflex,coins,rps,guess,math,pong,breakout,simon,whack, '2048':game2048, scramble, clicker, chess}[id])()}
 function closeGame(){cleanup();cleanup=()=>{};modal.classList.remove('open')}$('#close').onclick=closeGame;modal.onclick=e=>{if(e.target===modal)closeGame()};document.onkeydown=e=>{if(e.key==='Escape')closeGame()};
 function button(label,fn,cls=''){let b=document.createElement('button');b.className='action '+cls;b.textContent=label;b.onclick=fn;return b}
 function say(t){let p=document.createElement('p');p.className='muted';p.textContent=t;area.append(p)}
@@ -117,6 +132,31 @@ function clicker(){
  area.innerHTML='<div class="big" id="clickScore">0</div><div id="clickTime">15 segundos</div><button class="action" id="clickBtn" style="font-size:38px;padding:25px 45px">👆 ¡CLIC!</button>';
  let btn=$('#clickBtn'),timer=setInterval(()=>{left--;$('#clickTime').textContent=left+' segundos';if(left<=0){clearInterval(timer);btn.disabled=true;say('¡Ronda terminada! Hiciste '+n+' clics.')}},1000);
  btn.onclick=()=>{n++;$('#clickScore').textContent=n};cleanup=()=>clearInterval(timer);
+}
+
+
+function chess(){
+ if(typeof Chess==='undefined'){say('No se pudo cargar el motor de ajedrez. Comprueba tu conexión a Internet y vuelve a abrir el juego.');return}
+ const game=new Chess();let selected=null,legal=[],thinking=false,level='medium',capturedW=[],capturedB=[];
+ const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+ area.innerHTML='<div class="chess-layout"><div><div class="chess-board" id="chessBoard"></div></div><aside class="chess-side"><div><div class="tag">JUEGA CONTRA LA IA</div><strong>Elige tu dificultad</strong><select id="chessLevel"><option value="easy">Fácil · Principiante</option><option value="medium" selected>Medio · Estratega</option><option value="hard">Difícil · Experto</option></select></div><div class="chess-status" id="chessStatus">Tu turno · Juegas con blancas</div><div><div class="tag">PIEZAS BLANCAS CAPTURADAS</div><div class="chess-captured" id="capW">—</div></div><div><div class="tag">PIEZAS NEGRAS CAPTURADAS</div><div class="chess-captured" id="capB">—</div></div><div class="chess-actions"><button class="action secondary" id="chessUndo">Deshacer</button><button class="action" id="chessReset">Nueva partida</button></div><p class="muted" style="font-size:12px;margin:0">Toca una pieza y luego la casilla de destino. Las blancas empiezan.</p></aside></div>';
+ const boardEl=$('#chessBoard'),statusEl=$('#chessStatus');
+ function render(){
+  boardEl.innerHTML='';const b=game.board();
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const sq=String.fromCharCode(97+c)+(8-r),p=b[r][c],btn=document.createElement('button');btn.className='chess-square '+((r+c)%2?'dark':'light');if(selected===sq)btn.classList.add('selected');if(legal.some(m=>m.to===sq))btn.classList.add(p?'capture':'legal');btn.textContent=p?glyph[p.color+p.type]:'';btn.setAttribute('aria-label',sq+(p?' '+p.type:''));btn.onclick=()=>tap(sq);boardEl.append(btn)}
+  $('#capW').textContent=capturedW.length?capturedW.map(x=>glyph['b'+x]).join(' '):'—';$('#capB').textContent=capturedB.length?capturedB.map(x=>glyph['w'+x]).join(' '):'—';
+  if(game.in_checkmate())statusEl.textContent='Jaque mate. '+(game.turn()==='w'?'Ganan las negras.':'¡Victoria! Ganaste la partida.');
+  else if(game.in_draw())statusEl.textContent='Partida terminada en tablas.';
+  else statusEl.textContent=(game.turn()==='w'?'Tu turno · Blancas':'La computadora está pensando…')+(game.in_check()?' · ¡Jaque!':'');
+ }
+ function tap(sq){if(thinking||game.game_over()||game.turn()!=='w')return;const piece=game.get(sq);if(selected&&legal.some(m=>m.to===sq)){const move=game.move({from:selected,to:sq,promotion:'q'});if(move&&move.captured)capturedB.push(move.captured);selected=null;legal=[];render();if(!game.game_over())setTimeout(aiMove,220);return}if(piece&&piece.color==='w'){selected=sq;legal=game.moves({square:sq,verbose:true});render()}else{selected=null;legal=[];render()}}
+ function evaluate(g){const vals={p:100,n:320,b:335,r:500,q:900,k:20000};let score=0;g.board().forEach(row=>row.forEach(p=>{if(p)score+=(p.color==='b'?1:-1)*vals[p.type]}));return score}
+ function search(g,depth,alpha,beta,maximizing){if(depth===0||g.game_over())return evaluate(g);const moves=g.moves({verbose:true});if(maximizing){let best=-Infinity;for(const m of moves){g.move(m);best=Math.max(best,search(g,depth-1,alpha,beta,false));g.undo();alpha=Math.max(alpha,best);if(beta<=alpha)break}return best}else{let best=Infinity;for(const m of moves){g.move(m);best=Math.min(best,search(g,depth-1,alpha,beta,true));g.undo();beta=Math.min(beta,best);if(beta<=alpha)break}return best}}
+ function aiMove(){if(game.game_over())return;thinking=true;render();const moves=game.moves({verbose:true});let chosen;if(level==='easy')chosen=moves[Math.floor(Math.random()*moves.length)];else{let best=-Infinity,candidates=[];const depth=level==='medium'?2:3;moves.forEach(m=>{game.move(m);const score=search(game,depth-1,-Infinity,Infinity,false);game.undo();if(score>best){best=score;candidates=[m]}else if(score===best)candidates.push(m)});chosen=candidates[Math.floor(Math.random()*candidates.length)]}const made=game.move(chosen);if(made&&made.captured)capturedW.push(made.captured);thinking=false;render()}
+ $('#chessLevel').onchange=e=>{level=e.target.value};
+ $('#chessReset').onclick=()=>{game.reset();selected=null;legal=[];capturedW=[];capturedB=[];thinking=false;render()};
+ $('#chessUndo').onclick=()=>{if(thinking)return;game.undo();if(game.turn()==='b')game.undo();selected=null;legal=[];capturedW=[];capturedB=[];render()};
+ render();
 }
 
 draw();
